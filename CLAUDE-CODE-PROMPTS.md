@@ -1,183 +1,258 @@
-# Claude Code — Initial Prompts for The Loop
+# Claude Code — Initial Prompts for Main Loop
 
-> Hand these to Claude Code one at a time, in order.
-> After each, verify the output, commit, and only then move to the next.
+> Hand these to Claude Code in `~/Projects/the-loop` one at a time, in order.
+> After each, verify the output, commit, only then move to the next.
+> Open Claude Code with: `claude --dangerously-skip-permissions`
 
 ---
 
 ## Prompt #1 — Project Bootstrap
 
-**When to use**: brand new empty folder, fresh start.
+**When**: brand new folder with all the docs already in place (CLAUDE.md, PANTHERIA-CHANGES.md, INTEGRATION-FLOW.md, CLAUDE-CODE-PROMPTS.md, design-system/, .claude/skills/), git initialized.
 
 ```
-Read the CLAUDE.md in the root of this folder before doing anything. Confirm
-you've read it by listing back to me the brand voice formula and the repository
-layout described in section 3.3.
+Read CLAUDE.md, INTEGRATION-FLOW.md, design-system/README.md, and
+.claude/skills/design-system.md before doing anything. Then list back to me:
+  (a) the brand name and tagline
+  (b) the 5-color palette (token names)
+  (c) the critical principle from CLAUDE.md section 4.2 (Pantheria black box)
 
-Then bootstrap the project exactly as described in CLAUDE.md section 3.3:
+Then bootstrap the project:
 
-1. Initialize a pnpm monorepo with workspaces for apps/web, apps/admin,
-   apps/worker, packages/shared, packages/db, packages/connectors.
-2. Set up Next.js 14 (App Router, TypeScript, Tailwind, shadcn/ui) in apps/web
-   and apps/admin. Use the design tokens from CLAUDE.md section 7 (bg #0A0A0F,
-   primary #00E5FF, accent #FF3D71).
-3. Set up apps/worker as a plain TypeScript Node project (tsx for dev, esbuild
-   for prod build). Add an empty jobs/ folder with placeholder files for
-   ingest, score, script, voice, video, publish, metrics.
-4. Create packages/shared with type stubs and an empty prompts/ folder
-   containing the prompt files listed in CLAUDE.md.
-5. Create packages/db with Supabase migration scaffold (use supabase CLI
-   structure: supabase/migrations/).
-6. Create packages/connectors with placeholder folders for tiktok, youtube,
-   instagram, pantheira-flows.
-7. Create a comprehensive .env.example covering: SUPABASE_URL,
-   SUPABASE_SERVICE_KEY, SUPABASE_ANON_KEY, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
-   R2_SECRET_ACCESS_KEY, R2_BUCKET, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY,
-   FAL_API_KEY, HIGGSFIELD_API_KEY, TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET,
-   YOUTUBE_API_KEY, YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET,
-   INSTAGRAM_ACCESS_TOKEN, INSTAGRAM_BUSINESS_ID, QSTASH_TOKEN,
-   QSTASH_CURRENT_SIGNING_KEY, QSTASH_NEXT_SIGNING_KEY, GNT_SEAL_SECRET (no,
-   wait — that one belongs to Pantheira, do NOT include).
-8. Comment every env var explaining what it is, where to get it, and whether
-   it's required for dev or only prod.
-9. Add a README.md at root with: setup instructions, how to run each app
-   locally, where the architecture is documented (point to CLAUDE.md),
-   and a one-paragraph project description.
-10. Add a base .gitignore covering Node, Next.js, env files, R2 cache.
-11. Initialize git, but do NOT push or create remote yet.
+1. Initialize a pnpm monorepo with workspaces for apps/web, apps/worker,
+   packages/shared, packages/db, packages/connectors. NOTE: only ONE app
+   for the frontend (apps/web), with /admin/* routes inside it via Next.js
+   route groups (public) and (admin). NO separate apps/admin.
+2. Set up Next.js 14 (App Router, TypeScript, Tailwind, shadcn/ui) in
+   apps/web. Configure Tailwind with the color tokens from
+   design-system/COLOR-TOKENS.md (carbon, offwhite, cyan, alert, gray
+   scales). Configure typography with Satoshi (load via next/font/local
+   from design-system/fonts/) and Inter (load via next/font/google).
+   Use the design tokens: bg #0A0A0B, text #F5F5F3.
+3. Set up route groups in apps/web/app/:
+   - (public)/ for /, /articles/[slug], /about
+   - (admin)/admin/ for /admin/runs, /admin/stories, /admin/dashboard
+4. Add apps/web/middleware.ts with Basic Auth that protects only /admin/*
+   routes, using process.env.ADMIN_PASSWORD. Prompt browser via
+   WWW-Authenticate header. Public routes pass through.
+5. Set up apps/worker as a plain TypeScript Node project (tsx for dev,
+   esbuild for prod). Empty jobs/ folder with placeholder files: ingest.ts,
+   score.ts, script.ts, produce.ts, poll.ts, publish.ts, metrics.ts. Each
+   has exported async run() that console.logs its name.
+6. Create apps/worker/lib/pantheria/index.ts as the Pantheria client SDK
+   exactly as described in .claude/skills/pantheria-client.md (the full
+   client class with PantheriaError and the typed methods).
+7. Create packages/shared/src/types/pantheria.ts with TS types matching
+   .claude/skills/pantheria-client.md type definitions.
+8. Create packages/shared/prompts/avatars/ folder with placeholders
+   avatar-a.md and avatar-b.md (just titles, content TBD).
+9. Create packages/db/supabase/ folder structure (no migrations yet).
+10. Create packages/connectors/ with placeholder folders for tiktok,
+    youtube, instagram. Each has index.ts exporting a stub.
+11. Create comprehensive .env.example covering ONLY:
+    # Supabase
+    SUPABASE_URL=
+    SUPABASE_SERVICE_KEY=
+    SUPABASE_ANON_KEY=
+    # Cloudflare R2
+    R2_ACCOUNT_ID=
+    R2_ACCESS_KEY_ID=
+    R2_SECRET_ACCESS_KEY=
+    R2_BUCKET=
+    # Anthropic (scoring + scripts)
+    ANTHROPIC_API_KEY=
+    # Pantheria (the ONLY generation API config)
+    PANTHERIA_API_URL=https://pantheria.ai
+    PANTHERIA_SERVICE_TOKEN=
+    # Distribution
+    TIKTOK_CLIENT_KEY=
+    TIKTOK_CLIENT_SECRET=
+    TIKTOK_ACCESS_TOKEN=
+    YOUTUBE_API_KEY=
+    YOUTUBE_CLIENT_ID=
+    YOUTUBE_CLIENT_SECRET=
+    YOUTUBE_REFRESH_TOKEN=
+    INSTAGRAM_ACCESS_TOKEN=
+    INSTAGRAM_BUSINESS_ID=
+    # Queue
+    QSTASH_TOKEN=
+    QSTASH_CURRENT_SIGNING_KEY=
+    QSTASH_NEXT_SIGNING_KEY=
+    # Admin auth
+    ADMIN_PASSWORD=
 
-After scaffolding, run a sanity check:
-- pnpm install must succeed
-- pnpm --filter web build must succeed
-- pnpm --filter admin build must succeed
-- pnpm --filter worker typecheck must succeed
+    IMPORTANT: do NOT include env vars for Veo/Higgsfield/ElevenLabs/
+    Kling/Flux/HeyGen/Latentsync/Creatomate/Fal.ai. Main Loop never calls
+    those directly. If you find yourself wanting to add one, STOP and
+    re-read CLAUDE.md section 4.2 + .claude/skills/pantheria-client.md.
 
-Stop after this. Report back with: tree of created files, any warnings during
-install, and what env vars I need to set first to enable local dev. Do NOT
-proceed to Prompt #2 until I confirm.
+12. Comment every env var (what it is, where to get it, dev/prod required).
+13. Add README.md at root: setup, how to run each app locally, point to
+    CLAUDE.md, project description.
+14. Add .gitignore (Node, Next.js, env files, R2 cache, .DS_Store, .vscode/).
+
+Sanity check:
+- pnpm install succeeds
+- pnpm --filter web build succeeds
+- pnpm --filter worker typecheck succeeds
+
+Stop after this. Report back with:
+- Tree of created files
+- Warnings during install
+- Env vars I need to fill first
+
+Do NOT proceed to Prompt #2 until I confirm.
 ```
 
 ---
 
 ## Prompt #2 — Database Schema
 
-**When to use**: after Prompt #1 succeeds and Supabase project is created (manually).
+**When**: after Prompt #1 succeeds AND Supabase project is created (manually) by Gonzalo, connection details in .env.
 
 ```
-Read CLAUDE.md section 3.4 (database schema). Then:
+Read CLAUDE.md section 4.6 (database schema) and .claude/skills/pantheria-client.md.
 
-1. Create a Supabase migration file in packages/db/supabase/migrations/
-   timestamped with the current datetime, named 0001_initial_schema.sql.
-2. Implement all tables exactly as described in section 3.4: sources,
-   raw_items, scored_items, stories, assets, publications, avatars.
-3. Add additional tables I forgot but that we'll need:
-   - runs (job, status, duration_ms, error, started_at, ended_at, metadata
-     jsonb) — for the logging requirement in CLAUDE.md section 7.10
-   - costs (story_id fk, api, units, cost_usd, recorded_at) — for cost
-     tracking per CLAUDE.md section 7.13
-4. Add appropriate foreign keys, indexes (especially on dedupe_hash, status,
-   schedule_for, posted_at, scored_at), and RLS policies (admin-only access
-   for all tables — only the single admin user from auth.users).
-5. Add a status enum for stories: draft | script_ready | voice_ready |
-   video_ready | approved | published | failed.
-6. Add a platform enum for publications: tiktok | youtube_shorts |
-   instagram_reels | web.
-7. Add updated_at triggers on all tables.
-8. Generate TypeScript types from the schema into packages/shared/types/db.ts
-   using `supabase gen types typescript`. If supabase CLI isn't connected yet,
-   write a hand-typed version mirroring the schema exactly and add a TODO to
-   regenerate from CLI later.
-9. Create a thin Supabase client wrapper in packages/db/src/client.ts with
-   helper functions: getServerClient() (uses service key, server-side only)
-   and getBrowserClient() (uses anon key, browser-safe). Both return strongly
-   typed clients.
+1. Create migration packages/db/supabase/migrations/<timestamp>_initial_schema.sql.
 
-Stop after this. Report back with: the migration SQL file contents, the
-generated types file, and the client wrapper. Do NOT apply the migration to
-production Supabase yet — I'll review the SQL first.
+2. Implement all tables exactly per CLAUDE.md section 4.6:
+   sources, raw_items, scored_items, stories, avatars, assets,
+   pantheria_jobs, publications, publication_metrics, runs, costs.
+
+3. Foreign keys: scored_items.raw_item_id, stories.scored_item_id,
+   stories.avatar_id, assets.story_id, pantheria_jobs.story_id,
+   publications.story_id, publication_metrics.publication_id, costs.story_id.
+
+4. Indexes: raw_items (dedupe_hash UNIQUE with source_id), stories (status,
+   schedule_for, created_at), pantheria_jobs (status, story_id), publications
+   (platform, posted_at), publication_metrics (publication_id, captured_at),
+   runs (job, started_at).
+
+5. Enums:
+   story_status: 'draft' | 'script_ready' | 'producing' | 'produced' |
+                 'approved' | 'publishing' | 'published' | 'failed'
+   platform: 'tiktok' | 'youtube_shorts' | 'instagram_reels' | 'web'
+   asset_kind: 'script' | 'hook' | 'article' | 'thumbnail_image' |
+               'broll_image' | 'broll_video' | 'talking_head_video' |
+               'voice_audio' | 'final_merged_video'
+   pantheria_job_status: 'queued' | 'processing' | 'completed' | 'failed'
+
+6. NO RLS, NO Auth tables. Service role used by everything (worker + admin
+   middleware proxies to backend). The Basic Auth gate is in Next.js
+   middleware, not in Supabase.
+
+7. updated_at triggers on all tables that have updated_at.
+
+8. Generate TypeScript types into packages/shared/src/types/db.ts. If
+   supabase CLI isn't connected, write hand-typed mirroring schema with
+   TODO to regenerate later.
+
+9. Create packages/db/src/client.ts:
+   - getServerClient() (service key, server-side only)
+   - getBrowserClient() (anon key, browser-safe — but we don't use
+     browser-side queries since admin uses server components)
+
+10. Seed file packages/db/supabase/seed.sql with initial sources list:
+    TechCrunch AI, The Verge AI, MIT Technology Review, VentureBeat AI,
+    Ars Technica, Hacker News, Anthropic news, OpenAI blog,
+    Google DeepMind. (URLs from CLAUDE.md section 7.1 / verify each
+    works before including.)
+
+Stop after this. Paste back: SQL contents, types file, client wrapper.
+Do NOT apply to production Supabase yet — review the SQL first.
 ```
 
 ---
 
 ## Prompt #3 — Ingestion Job
 
-**When to use**: after Prompt #2's migration is reviewed and applied.
+**When**: migration reviewed and applied to Supabase.
 
 ```
-Read CLAUDE.md sections 3.5 (pipeline), 5 (legal), 7 (operating principles).
+Read CLAUDE.md sections 4.7 (pipeline), 6 (legal), 9 (operating principles).
 
 Implement apps/worker/jobs/ingest.ts:
 
-1. Hardcode an initial source list in packages/shared/src/sources.ts. Start
-   with these RSS feeds (verify each URL works before adding):
-   - TechCrunch AI: https://techcrunch.com/category/artificial-intelligence/feed/
-   - The Verge AI: https://www.theverge.com/ai-artificial-intelligence/rss/index.xml
-   - MIT Technology Review: https://www.technologyreview.com/feed/
-   - VentureBeat AI: https://venturebeat.com/category/ai/feed/
-   - Ars Technica AI: https://feeds.arstechnica.com/arstechnica/technology-lab
-   - Hacker News (front page): https://hnrss.org/frontpage
-   - Anthropic news: https://www.anthropic.com/news/rss.xml (if available, else skip)
-   - OpenAI blog: https://openai.com/news/rss.xml (if available, else skip)
-   - Google DeepMind: https://deepmind.google/feed.xml (if available, else skip)
-   - The Information AI (free articles only)
+1. Hardcode initial source list in packages/shared/src/sources.ts (TS
+   array, not seed-only — used at runtime to add new sources to DB).
 
-2. On worker start, ingest.ts seeds the sources table with this list if empty.
+2. On worker start: ingest.ts seeds the sources table from this list if
+   empty (idempotent).
 
-3. The job itself:
+3. The job:
    a. Pull active sources from DB.
-   b. For each source, fetch the RSS feed using `rss-parser`.
-   c. For each item: compute dedupe_hash = sha256(normalized_title + source_id).
-   d. Insert into raw_items with ON CONFLICT DO NOTHING on (source_id,
-      external_id) — idempotent per CLAUDE.md section 7.11.
-   e. Log to runs table: job='ingest', status, duration_ms, count of new items
-      inserted.
-   f. On any source failure: log the error to runs.metadata, continue with
-      next source. Don't let one bad feed kill the whole job.
+   b. For each source, fetch RSS using rss-parser.
+   c. dedupe_hash = sha256(normalize(title) + source_id).
+      Normalize = lowercase, strip punctuation, collapse whitespace.
+   d. Insert into raw_items with ON CONFLICT (source_id, external_id)
+      DO NOTHING.
+   e. Log to runs: job='ingest', status, duration_ms,
+      metadata = { count_new: N, count_skipped: M, sources_failed: [...] }.
+   f. One bad feed must NOT kill the job. Catch + log + continue.
 
-4. Add a CLI entrypoint: `pnpm --filter worker ingest` runs the job once
-   manually.
+4. CLI entrypoint: pnpm --filter worker ingest runs once.
 
-5. Add a Vercel Cron trigger config (vercel.json in apps/web pointing to an
-   API route /api/cron/ingest that calls a webhook to the Railway worker via
-   QStash). Include the QStash signature verification per their docs. The
-   cron schedule per CLAUDE.md is 06:00 UTC.
+5. Vercel Cron config in apps/web/vercel.json triggering /api/cron/ingest
+   at 06:00 UTC. Route enqueues a QStash message to the Railway worker,
+   with QStash signature verification.
 
-6. Write a test file apps/worker/jobs/__tests__/ingest.test.ts using Vitest.
-   Test: dedupe works (same item ingested twice = 1 row), bad feed doesn't
-   crash the job, runs row is always written.
+6. Test apps/worker/jobs/__tests__/ingest.test.ts with Vitest:
+   - Dedupe works
+   - Bad feed doesn't crash
+   - runs row always written
 
-Stop after this. Report back with: the files created, output of running
-`pnpm --filter worker ingest` against staging Supabase (number of items
-ingested, any feeds that failed), and the test results. Do NOT enable the
-cron schedule in production yet.
+Stop. Report back: files, output of `pnpm --filter worker ingest` against
+staging Supabase, test results, any failed feeds.
+
+Do NOT enable cron in production.
 ```
 
 ---
 
-## What comes next (preview, do NOT hand to Claude Code yet)
+## What comes next (preview, not yet)
 
-- **Prompt #4** — Relevance + virality scoring with Claude API (the brain)
-- **Prompt #5** — Script writer + article writer prompts and pipeline
-- **Prompt #6** — ElevenLabs voice generation
-- **Prompt #7** — Video pipeline (Veo 3.1 + Flux + assembly)
-- **Prompt #8** — Admin dashboard for human-in-the-loop review
-- **Prompt #9** — TikTok / YT / IG publishers
-- **Prompt #10** — Web frontend with NewsArticle schema and AdSense slots
+- **Prompt #4** — Relevance + virality scoring (Claude API in worker)
+- **Prompt #5** — Script + article writer (Claude API + editorial-voice skill)
+- **Prompt #6** — Pantheria client smoke test (call /health, validate token, generate one talking-head end-to-end)
+- **Prompt #7** — Produce job + polling loop (full Pantheria orchestration per format)
+- **Prompt #8** — Admin dashboard real-time monitoring (runs panel, stories kanban, story detail with manual override)
+- **Prompt #9a** — YouTube Shorts publisher
+- **Prompt #9b** — Instagram Reels publisher
+- **Prompt #9c** — TikTok manual workflow + API integration when approved
+- **Prompt #10** — Web frontend with NewsArticle schema + AdSense slots
 - **Prompt #11** — Metrics sync + reporting
 
-We'll write each one only when the previous is fully working in staging.
-That's the discipline that prevents a tangled mess.
+Each prompt is written only when previous one is fully working in staging.
 
 ---
 
-## Workflow rules for using these prompts
+## Workflow rules
 
-1. Open Claude Code in the project root: `claude --dangerously-skip-permissions`
+1. Open Claude Code in project root: `claude --dangerously-skip-permissions`
 2. Paste ONE prompt at a time. Wait for it to finish.
-3. Read the diff. Review every file it created or changed.
-4. Commit with a message like `feat(worker): add ingestion job`.
+3. Read the diff. Review every file.
+4. Commit: `feat(worker): add ingestion job`
 5. Test locally before moving on.
-6. If something is wrong: don't paste a new prompt, go back and ask Claude
-   Code to fix the specific issue with full context.
-7. Never paste prompts #N and #N+1 in the same session unless #N is trivially
-   small.
+6. If something is wrong: don't paste a new prompt. Ask Claude Code to fix
+   the specific issue with full context.
+7. Never paste prompts #N and #N+1 in the same session unless trivial.
+8. **If Claude Code is about to import Veo/Higgsfield/ElevenLabs/Fal.ai/
+   Kling/Flux/HeyGen/Creatomate/Latentsync SDKs directly: STOP IT.**
+   That's wrong. Reroute through `apps/worker/lib/pantheria/`.
+
+---
+
+## What Claude Code reads automatically
+
+When Claude Code starts a session in this repo, it reads:
+- `CLAUDE.md` (always)
+- The `.claude/skills/*.md` relevant to the task at hand:
+  - UI/visual work → `design-system.md`
+  - Editorial copy → `editorial-voice.md`
+  - Video composition / merge calls → `video-layouts.md`
+  - Pantheria API calls → `pantheria-client.md`
+  - SEO articles → `seo-articles.md`
+
+Plus `design-system/*.md` for hard rules on colors, typography, brand guidelines.
+
+You don't need to remind it of these in each prompt; it loads them when needed.

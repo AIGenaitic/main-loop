@@ -1,389 +1,421 @@
-# THE LOOP — Master Project Document
+# MAIN LOOP — Master Project Document
 
 > **Read this entire document before writing any code. This is the single source of truth.**
+> **Last updated**: 2026-05-07
 
 ---
 
-## 0. TL;DR (for fast context)
+## 0. TL;DR
 
-**The Loop** is an automated AI/Tech news multi-channel media brand. Daily AI-generated video news segments distributed to TikTok, YouTube Shorts, Instagram Reels, and a SEO-optimized web hub. Monetized via TikTok Creator Rewards + YouTube Partner Program (Shorts) + AdSense/Mediavine on the web + brand deals at scale.
+**Main Loop** is an automated AI/Tech news multi-channel media brand. Daily AI-generated video news segments distributed to TikTok, YouTube Shorts, Instagram Reels, and a SEO-optimized web hub. Monetized via TikTok Creator Rewards + YouTube Partner Program (Shorts) + AdSense/Mediavine on the web + brand deals at scale.
 
+**Key architectural decision**: Main Loop does NOT integrate with generation APIs (Veo, Higgsfield, ElevenLabs, etc.) directly. All media generation is delegated to **Pantheria** (sister project) via an internal authenticated HTTP API. Main Loop is a publisher/orchestrator; Pantheria is the production engine.
+
+- **Brand name**: Main Loop
+- **Handle (universal)**: `@mainloopnews`
+- **Domain**: mainloop.news
+- **Email**: mainloopnews@gmail.com
 - **Owner**: Gonzalo (KRIEGER GLOBAL SLU, Murcia, Spain)
 - **Language**: English only (US/UK audience)
-- **Sister project**: Pantheira (pantheira.ai) — used as production engine
-- **Spanish secondary channel**: planned post-traction (month 6+)
+- **Sister project**: Pantheria (pantheria.ai) — production engine
 - **North Star metric (NSM)**: Total monthly views across all platforms
-- **Revenue model**: ad rev share + brand deals + funnel to Pantheira
+- **Revenue model**: ad rev share + brand deals + funnel to Pantheria
+- **Tagline**: "The main loop of AI news."
+- **Descriptor**: "AI, tech and startups. Fast, clear, always one step ahead."
 
 ---
 
-## 1. Editorial Identity
+## 1. Document index
 
-### 1.1 Brand voice (the 70/20/10 formula)
+This project's knowledge is split across multiple documents:
 
-Every script, headline, hook and thumbnail must respect this distribution:
+- **`CLAUDE.md`** (this file) — overall architecture and decisions
+- **`PANTHERIA-CHANGES.md`** — changes to apply in Pantheria repo (separate)
+- **`INTEGRATION-FLOW.md`** — end-to-end flow of one video
+- **`CLAUDE-CODE-PROMPTS.md`** — executable prompts for Claude Code
+- **`design-system/`** — visual identity, brand guidelines, logos, fonts, icons
+- **`.claude/skills/`** — domain-specific knowledge modules for Claude Code
+
+Always check `design-system/README.md` and `.claude/skills/` when working on visual or domain-specific tasks.
+
+---
+
+## 2. Editorial Identity
+
+### 2.1 Brand voice (the 70/20/10 formula)
 
 - **70% — Tech bro enthusiastic + dramatization** (MKBHD + "this changes everything" + TikTok pacing)
-  - Examples: "OpenAI just killed ___", "This is scary.", "Apple is WAY behind.", "NVIDIA just made history.", "This AI already replaces ___."
+  - "OpenAI just killed ___", "This is scary.", "Apple is WAY behind.", "NVIDIA just made history."
 - **20% — Analytical contrarian** (insider knowledge, strong opinions)
-  - Examples: "Everyone's talking about X, but nobody gets Y.", "The REAL reason OpenAI did this.", "This startup is overvalued.", "Most people don't realize how important this is."
+  - "Everyone's talking about X, but nobody gets Y.", "The REAL reason OpenAI did this."
 - **10% — Dry humor / tech sarcasm**
-  - Examples: "Google launched another AI nobody asked for.", "OpenAI every week:", "The Anthropic intern watching this:", "Programmers in 2026:"
+  - "Google launched another AI nobody asked for.", "OpenAI every week:"
 
-### 1.2 Hard rules for every piece of content
+Detailed editorial rules: see `.claude/skills/editorial-voice.md`.
+
+### 2.2 Hard rules
 
 - ALWAYS English (no Spanish in main channel)
-- ALWAYS hook in the first 2 seconds (no "Today's news…")
+- ALWAYS hook in the first 8 words
 - ALWAYS take a stance — never neutral wire-service tone
-- NEVER copy article text verbatim; always rewrite as commentary/analysis
+- NEVER copy article text verbatim; rewrite as commentary/analysis
 - NEVER cover topics outside AI / frontier tech / big tech moves
 - NEVER cover politics, crypto pump/dumps, celebrity drama
 - AVOID stock footage clichés (server racks, generic robot hands)
-- AVOID "AI bro" buzzwords without substance ("game-changing", "revolutionary" used lazily)
+- AVOID lazy buzzwords ("game-changing", "revolutionary")
 
-### 1.3 Format inventory (rotate to keep feed fresh)
+### 2.3 Format inventory
 
-1. **Breaking** — single news item, 30-45s, dramatic hook
-2. **Top 3** — 3 things you missed today, 60-90s
-3. **Hot take** — contrarian opinion on a viral story, 45-75s
-4. **Versus** — head-to-head comparison (GPT-5 vs Gemini X), 60s
-5. **Demo reaction** — react to a new model/tool's output, 45-60s
-6. **Weekly recap** — Sunday best-of, 90s, slightly higher production
+1. **Breaking** — single news item, 30-45s — uses Format 1 (split horizontal)
+2. **Hot take** — contrarian opinion, 45-75s — uses Format 2 (presenter in corner)
+3. **Top 3 / Versus / Analysis** — 60-90s — uses Format 3 (voiceover, no avatar)
+4. **Demo reaction** — react to a new model/tool's output, 45-60s
+5. **Weekly recap** — Sunday best-of, 90s, slightly higher production
+
+Video format specs: see `design-system/VIDEO-LAYOUTS.md` and `.claude/skills/video-layouts.md`.
 
 ---
 
-## 2. The Avatar System (uses Pantheira)
+## 3. Avatar System (delegated to Pantheria)
 
-### 2.1 Avatar creation pipeline
+### 3.1 Casting
 
-Avatars in Pantheira are created through this flow (DO NOT deviate):
-
-1. Write a **hyper-realistic UGC-style prompt** (specific person, specific setting, specific lighting, no "AI-generated" tells)
-2. Generate base image with **Higgsfield** (best for photorealism + character consistency)
-3. Lock the reference image in Pantheira's avatar registry
-4. Attach the reference to video models (Veo 3.1, Kling) via image-to-video flows
-5. ElevenLabs Pro for the voice (clone or stock with personality)
-
-### 2.2 The Loop's casting
-
-We need **2-3 distinct avatars** (variety prevents algorithm fatigue + fits different formats):
-
-- **Avatar A — "The Anchor"**: 28-35 yo, polished, urban, tech-forward, slight smirk. Use for Breaking + Top 3.
+- **Avatar A — "The Anchor"**: 28-35 yo, polished, urban, tech-forward. Use for Breaking + Top 3.
 - **Avatar B — "The Analyst"**: 30-40 yo, more academic vibe, glasses, calmer energy. Use for Hot take + Versus.
-- **Avatar C — "The Comedian"** (optional, phase 2): for the 10% humor format.
+- **Avatar C — "The Comedian"** (phase 2): for the 10% humor format.
 
-Each avatar has:
-- A name (internal, may or may not be revealed on-channel)
-- A locked Higgsfield reference image (stored in R2)
-- A locked ElevenLabs voice ID
-- A persona document (tone, vocabulary, do's and don'ts)
+### 3.2 Avatar identity construction
 
-### 2.3 Reuse vs new
+We use Veo 3.1 audio-native (single call, no separate ElevenLabs for talking-head). Avatar identity comes from:
 
-We do NOT use Gen 1.0 from Pantheira's own avatar registry. The Loop's avatars are dedicated assets, brand-separate from any Pantheira customer-facing avatar. This protects both brands.
+1. **Reference image**: generated once via Pantheria's Higgsfield Soul flow. Stored in R2 under `avatars/mainloop/{avatar_id}/reference.png`.
+2. **Master prompt**: fixed text describing appearance, voice tone, accent, energy, vocabulary, mannerisms. Stored in `packages/shared/prompts/avatars/{avatar_id}.md`.
+
+Concatenated with each script for every Veo call. Consistency = same prompt + same reference image.
+
+### 3.3 Avatar lifecycle
+
+1. Define persona → markdown file in `packages/shared/prompts/avatars/`.
+2. UGC-style image prompt → Pantheria `/api/internal/v1/avatar-image` → reference image.
+3. Lock reference image URL in `avatars` table.
+4. Generate 5 test videos to validate consistency.
+5. If passes, promote to active. If not, iterate the master prompt.
 
 ---
 
-## 3. Technical Architecture
+## 4. Technical Architecture
 
-### 3.1 Stack (mirrors Pantheira's where possible — Gonzalo already knows it)
+### 4.1 Stack
 
-- **Frontend (web)**: Next.js 14 App Router, TypeScript, Tailwind, shadcn/ui
-- **Database**: Supabase (Postgres) — separate project from Pantheira
-- **Storage**: Cloudflare R2 (video, audio, images)
-- **Cron / long jobs**: Railway or Fly.io (Vercel's 60s timeout is too short for video gen pipelines)
-- **Cron scheduler (lightweight)**: Vercel Cron for triggers, but actual work runs on Railway worker
-- **Queue**: Upstash QStash or Supabase pg_boss for job orchestration
-- **Auth (admin only)**: Supabase Auth, single admin user (Gonzalo), no public registration
-- **Hosting**: Vercel (web), Railway (workers)
+- **Frontend**: Next.js 14 App Router, TypeScript, Tailwind, shadcn/ui (single app, with `(public)` and `(admin)` route groups)
+- **Database**: Supabase (separate project from Pantheria)
+- **Storage**: Cloudflare R2 (separate bucket from Pantheria)
+- **Cron / long jobs**: Railway worker
+- **Cron scheduler**: Vercel Cron triggers a webhook → Railway worker via QStash
+- **Queue**: Upstash QStash
+- **Auth**: Basic Auth via middleware (single admin password in env var, NO Supabase Auth, NO RLS, NO user tables)
+- **Hosting**: Vercel (web), Railway (worker)
 
-### 3.2 Generation APIs (proxy through Pantheira's flows when possible)
+### 4.2 The CRITICAL principle: Pantheria is a black box
 
-- **Higgsfield** — avatar reference image generation
-- **Veo 3.1** — primary video generation (talking head, b-roll)
-- **Kling** — fallback video generation
-- **Nano Banana** — image edits / quick visuals
-- **Flux** — b-roll image generation
-- **ElevenLabs Pro** — voice
-- **Anthropic Claude API** — relevance scoring + script writing + headline rewriting
-- **Fal.ai** — LoRA / fine-tuning if needed
+Main Loop NEVER calls Veo / Higgsfield / ElevenLabs / Kling / Flux / HeyGen / Latentsync / Creatomate directly. Only Pantheria's flow names:
 
-### 3.3 Repository layout
+| Pantheria flow (HTTP) | Main Loop uses for |
+|-----------------------|---------------------|
+| `POST /api/internal/v1/talking-head` | Avatar speaking news script (Veo 3.1 audio-native) |
+| `POST /api/internal/v1/voice` | ElevenLabs voiceover for Format 3 (no avatar) |
+| `POST /api/internal/v1/broll-image` | B-roll image (Flux/Nano Banana) |
+| `POST /api/internal/v1/broll-video` | B-roll video (Veo/Kling silent) |
+| `POST /api/internal/v1/avatar-image` | Avatar reference image (Higgsfield) |
+| `POST /api/internal/v1/merge` | Final 9:16 1080×1920 MP4 with subtitles (Creatomate) |
+| `GET /api/internal/v1/jobs/{id}` | Job status (polling) |
+| `GET /api/internal/v1/health` | Token validation |
+
+Provider changes inside Pantheria → Main Loop's code does NOT change.
+
+Full integration details: see `.claude/skills/pantheria-client.md` and `INTEGRATION-FLOW.md`.
+
+### 4.3 Authentication with Pantheria
+
+- Service token: `Authorization: Bearer <PANTHERIA_SERVICE_TOKEN>`
+- Token in env var only.
+- Pantheria validates against its `service_tokens` table.
+
+### 4.4 Billing model
+
+Main Loop uses an internal Pantheria account `the-loop-internal@pantheria.ai` with Scale plan + pre-loaded credits or unlimited-users allowlist. Costs tracked inside Pantheria's `usage_events`. Main Loop logs the costs in its own `costs` table for analytics.
+
+### 4.5 Repository layout
 
 ```
-the-loop/
-├── CLAUDE.md                    # this file
+mainloop/
+├── CLAUDE.md
+├── PANTHERIA-CHANGES.md
+├── INTEGRATION-FLOW.md
+├── CLAUDE-CODE-PROMPTS.md
 ├── README.md
 ├── .env.example
+├── .claude/
+│   └── skills/
+│       ├── editorial-voice.md
+│       ├── design-system.md
+│       ├── video-layouts.md
+│       ├── pantheria-client.md
+│       └── seo-articles.md
+├── design-system/
+│   ├── README.md
+│   ├── DESIGN-PRINCIPLES.md
+│   ├── BRAND-GUIDELINES.md
+│   ├── COLOR-TOKENS.md
+│   ├── TYPOGRAPHY.md
+│   ├── ICONOGRAPHY.md
+│   ├── VIDEO-LAYOUTS.md
+│   ├── logos/                    # SVG logos (isotype + wordmark variants)
+│   ├── reference/                # PNG reference sheets
+│   ├── fonts/                    # Satoshi + Inter (downloaded from Fontshare/Google Fonts)
+│   └── icons/                    # custom monoline SVG icons
 ├── apps/
-│   ├── web/                     # Next.js public site
+│   ├── web/                      # Next.js: public site + admin routes
 │   │   ├── app/
-│   │   ├── components/
-│   │   └── lib/
-│   ├── admin/                   # internal dashboard for review/approval
-│   │   └── (protected by Supabase Auth)
-│   └── worker/                  # Railway worker — cron jobs, generation pipeline
+│   │   │   ├── (public)/         # /, /articles/[slug], /about
+│   │   │   └── (admin)/admin/    # /admin/runs, /admin/stories, etc.
+│   │   ├── middleware.ts         # Basic auth for /admin/*
+│   │   └── components/
+│   └── worker/                   # Railway worker — cron jobs
 │       ├── jobs/
 │       │   ├── ingest.ts
 │       │   ├── score.ts
 │       │   ├── script.ts
-│       │   ├── voice.ts
-│       │   ├── video.ts
+│       │   ├── produce.ts
+│       │   ├── poll.ts
 │       │   ├── publish.ts
 │       │   └── metrics.ts
 │       └── lib/
-├── packages/
-│   ├── shared/                  # types, schemas, prompts
-│   │   ├── prompts/
-│   │   │   ├── system-anchor.md
-│   │   │   ├── system-analyst.md
-│   │   │   ├── relevance-scorer.md
-│   │   │   ├── hook-writer.md
-│   │   │   └── article-writer.md
-│   │   └── types/
-│   ├── db/                      # Supabase schema + migrations
-│   └── connectors/              # API clients (TikTok, YouTube, IG, Pantheira flows)
-└── docs/
-    ├── editorial-guide.md       # the 70/20/10 in detail
-    ├── avatar-personas.md       # locked avatar specs
-    └── ops-runbook.md           # what to do when X breaks
+│           └── pantheria/        # Pantheria client SDK
+└── packages/
+    ├── shared/
+    │   ├── prompts/
+    │   │   ├── avatars/
+    │   │   ├── relevance-scorer.md
+    │   │   ├── hook-writer.md
+    │   │   ├── script-writer.md
+    │   │   └── article-writer.md
+    │   └── types/
+    ├── db/                       # Supabase migrations
+    └── connectors/               # tiktok, youtube, instagram clients
 ```
 
-### 3.4 Database schema (core tables)
+### 4.6 Database schema (core tables)
 
 ```sql
--- sources we ingest from
-sources (id, name, type, url, active, priority)
+-- ingestion
+sources             (id, name, type, url, active, priority)
+raw_items           (id, source_id, external_id, title, url, summary, published_at, raw_payload, ingested_at)
 
--- raw items pulled from RSS/APIs
-raw_items (id, source_id, external_id, title, url, summary, published_at, raw_payload, ingested_at)
-
--- items after Claude scored them
-scored_items (id, raw_item_id, relevance_score, virality_score, category, dedupe_hash, claude_reasoning, scored_at)
-
--- selected items going into production
-stories (id, scored_item_id, format, status, avatar_id, schedule_for, created_at)
--- status: draft | script_ready | voice_ready | video_ready | approved | published | failed
-
--- generated assets per story
-assets (id, story_id, kind, url, metadata, created_at)
--- kind: script | hook | article | voice_audio | video | thumbnail
-
--- published outputs and their metrics
-publications (id, story_id, platform, external_id, url, posted_at, views, likes, comments, shares, last_synced_at)
--- platform: tiktok | youtube_shorts | instagram_reels | web
+-- scoring & selection
+scored_items        (id, raw_item_id, relevance_score, virality_score, category, dedupe_hash, claude_reasoning, scored_at)
+stories             (id, scored_item_id, format, status, avatar_id, schedule_for, created_at, updated_at)
 
 -- avatars
-avatars (id, name, role, higgsfield_ref_url, elevenlabs_voice_id, persona_doc, active)
+avatars             (id, name, role, reference_image_url, master_prompt_path, active)
+
+-- assets & jobs
+assets              (id, story_id, kind, url, pantheria_job_id, metadata, created_at)
+pantheria_jobs      (id, story_id, asset_kind, pantheria_job_id, status, polled_at, completed_at, error, cost_credits)
+
+-- publications & metrics
+publications        (id, story_id, platform, external_id, url, posted_at)
+publication_metrics (id, publication_id, captured_at, views, likes, comments, shares, saves,
+                     watch_time_seconds, completion_rate, ctr, follows_gained, revenue_estimate_usd)
+
+-- operational
+runs                (id, job, status, duration_ms, error, started_at, ended_at, metadata jsonb)
+costs               (id, story_id, source, units, cost_usd, recorded_at)
 ```
 
-### 3.5 The pipeline (cron-driven)
+### 4.7 Pipeline (cron-driven)
 
 ```
-06:00 UTC — INGEST
-  └─> pull RSS feeds + APIs into raw_items
-
-06:15 UTC — SCORE
-  └─> Claude scores each raw_item (relevance + virality + dedupe)
-  └─> top 3-5 promoted to stories with status=draft
-
-06:30 UTC — GENERATE SCRIPT
-  └─> for each draft story: Claude writes script + hook + article
-  └─> status -> script_ready
-
-07:00 UTC — VOICE
-  └─> ElevenLabs generates audio for each script
-  └─> status -> voice_ready
-
-07:15 UTC — VIDEO
-  └─> Veo 3.1 (with avatar ref) generates talking-head video
-  └─> Flux generates b-roll
-  └─> assemble + subtitle (FFmpeg or Remotion)
-  └─> status -> video_ready
-
-08:00 UTC — REVIEW (HUMAN, FIRST 4 WEEKS)
-  └─> Gonzalo reviews in admin dashboard, approves or rejects
-  └─> after week 4 (if quality consistent): auto-approve unless flagged
-
-12:00 UTC (5:00 AM PT / 8:00 AM ET) — PUBLISH
-  └─> publish to TikTok, YT Shorts, IG Reels, Web
-  └─> Web article goes live with NewsArticle schema
-
+06:00 UTC — INGEST → raw_items
+06:15 UTC — SCORE → top stories promoted
+06:30 UTC — SCRIPT → script + article + b-roll prompts saved as assets
+06:45 UTC — PRODUCE → orchestrate Pantheria calls (talking-head, broll, etc.)
+Every 30s — POLL → check Pantheria jobs, trigger merge when ready
+08:00 UTC — REVIEW (manual first 4 weeks, then auto-approve if quality stable)
+12:00 UTC — PUBLISH → TikTok + YT Shorts + IG Reels + Web
 Hourly — METRICS SYNC
-  └─> pull view/like/comment data from each platform's API
 ```
 
----
-
-## 4. Editorial Quality Gates
-
-These are non-negotiable. Claude Code must enforce these in scripts before they advance status:
-
-### 4.1 Script gate (before voice)
-
-- [ ] Hook is in first 8 words of script
-- [ ] Total length: 80-200 words (45-90 second video)
-- [ ] Contains at least one specific name (company / person / model)
-- [ ] Contains at least one specific number or fact
-- [ ] Ends with either: opinion takeaway, question to viewer, or cliffhanger
-- [ ] No banned phrases: "in today's video", "let's dive in", "without further ado"
-- [ ] Matches the voice formula 70/20/10 (Claude self-checks)
-
-### 4.2 Article gate (before publish)
-
-- [ ] 800-1200 words original analysis (NOT a copy of the source)
-- [ ] At least one quote from source (under 15 words, attributed and linked) — copyright safe
-- [ ] NewsArticle schema markup
-- [ ] Internal link to at least 2 related articles on The Loop
-- [ ] External link to original source (good SEO + ethical)
-- [ ] Author byline = avatar's persona name (consistent across articles by same avatar)
-- [ ] Featured image generated by Flux/Nano Banana, NEVER scraped
-
-### 4.3 Video gate (before publish)
-
-- [ ] Subtitles burned in (TikTok/Shorts watch with sound off)
-- [ ] Vertical 9:16, 1080x1920
-- [ ] Audio levels normalized (-14 LUFS)
-- [ ] Watermark / handle visible but not intrusive
-- [ ] First 2 seconds = hook + visual punch
-- [ ] No copyrighted music (use Epidemic, Artlist, or generated)
+Full pipeline detail: see `INTEGRATION-FLOW.md`.
 
 ---
 
-## 5. Legal / Risk Boundaries
+## 5. Admin Dashboard (real-time monitoring from day 1)
 
-**Critical — these protect the brand from getting nuked:**
+CRITICAL. NOT optional. Pages required at launch:
 
-- Source ingestion is ONLY via official RSS feeds and public APIs. No HTML scraping that could be classified as ToS violation.
-- News headlines/facts are not copyrightable, but article text is. We rewrite, never copy.
-- No image scraping. All visuals are generated (Flux/Nano Banana) or licensed (Pexels/Unsplash with attribution).
-- Quotes from sources: max 15 words, in quotes, with attribution + link.
-- Claims about people (especially "X said Y") must be backed by the source link.
-- No defamatory takes about specific people; criticize products/decisions, not personas.
-- Disclose AI generation: small "AI-generated commentary" disclaimer on web. TikTok/YT have their own AI labels — comply.
-- GDPR: no personal data collection beyond GA4 standard. Cookie banner + privacy policy mandatory.
-- Trademarks: "The Loop" — verify USPTO and EUIPO clearance before launch (action item).
+- **`/admin/runs`** — Live cron job stream (realtime via Supabase subscriptions)
+- **`/admin/stories`** — Kanban board: draft → script_ready → producing → produced → approved → publishing → published → failed
+- **`/admin/stories/{id}`** — Story detail with preview, asset playback, costs, approve/reject buttons
+- **`/admin/publications`** — What's live + metrics
+- **`/admin/dashboard`** — Home with daily summary + alerts
+
+Manual override capabilities at every critical point: re-run jobs, re-generate assets, edit scripts pre-production, force publish/unpublish, skip story.
+
+Studio analytical layer (cross-video patterns, recommendations, auto-tuning) is Phase 6+, not day 1.
 
 ---
 
-## 6. Monetization Stack
+## 6. Editorial Quality Gates
 
-### 6.1 Phase rollout
+### 6.1 Script gate (before PRODUCE)
+- Hook in first 8 words / 80-200 words / specific names + numbers / takeaway ending / no banned phrases / 70/20/10 self-check
 
-| Phase | Audience trigger | Active monetization |
-|-------|------------------|---------------------|
-| 0 — Launch | 0 followers | None (just build) |
-| 1 — Eligibility hunt | 10K TikTok / 1K + 4K hours YT | TikTok Creator Rewards, YT Partner |
+### 6.2 Article gate (before publish)
+- 800-1200 words original / max 1 quote <15 words / NewsArticle schema / 2+ internal links / external link to source / avatar-named byline / Pantheria-generated featured image
+
+### 6.3 Video gate (before publish)
+- Subtitles burned in / 9:16 1080×1920 / audio normalized / watermark visible / hook in first 2 seconds / no copyrighted music
+
+---
+
+## 7. Distribution
+
+### 7.1 Per-platform setup
+
+- **YouTube Shorts**: YouTube Data API v3 from day 1. Native scheduling. No audit required.
+- **Instagram Reels**: Graph API from day 1. Requires Creator account + Facebook Page link.
+- **TikTok**:
+  - Phase 1 (weeks 1-4): Manual via TikTok Studio (free, native scheduler, no audit)
+  - Phase 2 (after API approval, weeks 5-8): Content Posting API. Submit app for review in parallel from week 1.
+- **Web**: Next.js ISR with NewsArticle schema, AdSense slots.
+
+### 7.2 Posting frequency
+
+3 videos/day, 1 of each format, distributed to all 4 platforms = 12 publications/day.
+
+Random ±15min jitter on schedules to avoid TikTok's automated-pattern detection.
+
+---
+
+## 8. Monetization
+
+| Phase | Trigger | Active monetization |
+|-------|---------|---------------------|
+| 0 — Launch | 0 followers | None |
+| 1 — Eligibility | 10K TikTok / 1K + 4K hours YT | TikTok Creator Rewards, YT Partner |
 | 2 — AdSense | Web 10K visits/month | Google AdSense |
-| 3 — Premium ads | Web 50K visits/month | Migrate AdSense → Ezoic (or wait for Mediavine 50K) |
-| 4 — Brand deals | 100K followers any platform | Direct sponsorships ($500-5K/video) |
-| 5 — Scale | 500K+ aggregate audience | Full agency rep, Mediavine/Raptive, courses, products |
+| 3 — Premium ads | Web 50K visits/month | Ezoic → Mediavine |
+| 4 — Brand deals | 100K followers | Direct sponsorships |
+| 5 — Scale | 500K+ aggregate | Full agency rep + Mediavine/Raptive |
 
-### 6.2 Pantheira funnel
-
-Every video description and web article includes a soft mention of Pantheira ("Made with Pantheira" + link). This is NOT the primary monetization; it's a long-tail funnel that costs us nothing.
+Pantheria funnel: every video description and web article includes "Made with Pantheria" + link.
 
 ---
 
-## 7. Operating Principles for Claude Code
+## 9. Operating Principles for Claude Code
 
-When Claude Code works on this project, it MUST follow these:
-
-1. **Read this CLAUDE.md fully every session before doing anything.**
-2. **One step at a time. Confirm with Gonzalo before proceeding to the next major step.**
-3. **Never simplify implementations to "save time"**. If a feature requires multiple files, create them. If a file gets >300 lines, split it.
-4. **All API routes use `export const dynamic = 'force-dynamic'`.**
-5. **All env vars go in `.env.example` with comments explaining what they are.**
-6. **All secrets use environment variables — never hardcoded.**
-7. **Form state in admin dashboard persists via localStorage to prevent data loss.**
-8. **Design system: matches Pantheira's principles** — no emojis, custom hex SVG icons (we'll define a Loop-specific icon system, not reuse Pantheira's GNTIcon), max font weight `font-bold`, dark theme.
-9. **Color tokens (Loop's own — distinct from Pantheira)**:
-   - bg: `#0A0A0F`
-   - primary: `#00E5FF` (electric cyan — "broadcast" feel)
-   - accent: `#FF3D71` (alert red — "breaking" feel)
-   - text: `#F4F4F5`
-   - muted: `#71717A`
-10. **Logging**: every cron job logs to a `runs` table (job, status, duration_ms, error, started_at, ended_at).
-11. **Idempotency**: every job must be safe to re-run. Use dedupe_hash on stories.
-12. **Error handling**: never silently swallow errors. Either retry with backoff, or push to a dead-letter table for human review.
-13. **Cost awareness**: log API call costs per story (Claude tokens, ElevenLabs chars, Veo seconds). Alert if a single story costs >$5.
+1. Read this CLAUDE.md fully every session.
+2. Read relevant `.claude/skills/*.md` for domain-specific tasks.
+3. Read `design-system/*.md` before any UI/visual work.
+4. One step at a time. Confirm with Gonzalo before major moves.
+5. Never simplify implementations. Split files when they exceed 300 lines.
+6. All API routes use `export const dynamic = 'force-dynamic'`.
+7. All env vars in `.env.example` with comments.
+8. All secrets via env vars only.
+9. Form state in admin persists via localStorage.
+10. Logging: every cron job logs to `runs` table.
+11. Idempotency: every job safe to re-run.
+12. Error handling: never swallow errors. Retry with backoff or push to dead-letter for human review.
+13. Cost awareness: log `costs` per story.
+14. Main Loop NEVER calls non-Pantheria generation APIs directly. If Claude Code is about to import Veo/HeyGen/ElevenLabs/etc. SDKs → STOP, reroute through Pantheria.
 
 ---
 
-## 8. Phases & Milestones
+## 10. Phases & Milestones
 
 ### Phase 0 — Foundations (Week 1)
 - [ ] Repo created, Next.js + worker scaffolded
 - [ ] Supabase project + schema deployed
 - [ ] R2 bucket + signed URL flow
-- [ ] Domain registered (theloop.news or similar — TBD)
-- [ ] Admin dashboard: login + stories list view
+- [ ] DNS for mainloop.news set up in Cloudflare
+- [ ] `design-system/` populated with logos, fonts, icons
+- [ ] Pantheria service token generated (after PANTHERIA-CHANGES.md applied there)
+- [ ] Admin dashboard skeleton with Basic Auth
 
 ### Phase 1 — Ingestion & Scoring (Week 2)
-- [ ] RSS connectors for 10 sources (TechCrunch, The Verge AI, MIT Tech Review, HN, etc.)
+- [ ] RSS connectors for 10 sources
 - [ ] Claude relevance + virality scoring
-- [ ] Dedupe logic (hash + semantic similarity)
-- [ ] Daily report email to Gonzalo with top 5
+- [ ] Dedupe logic
+- [ ] `/admin/runs` page live with realtime updates
+- [ ] Daily report email
 
-### Phase 2 — Content Generation (Week 3)
-- [ ] Avatar A and Avatar B created in Pantheira (Higgsfield refs locked)
-- [ ] ElevenLabs voices selected and locked
-- [ ] Script writer prompt finalized + tested on 20 stories
-- [ ] Article writer prompt finalized + tested
+### Phase 2 — Script + Avatar (Week 3)
+- [ ] Master prompts for Avatar A and B locked
+- [ ] Reference images generated via Pantheria and saved to R2
+- [ ] Script writer + article writer prompts tested on 20 stories
+- [ ] `/admin/stories` kanban functional
 
-### Phase 3 — Video Pipeline (Week 4)
-- [ ] Veo 3.1 talking-head generation working with avatar ref
-- [ ] Flux b-roll generation
-- [ ] Auto-subtitle (Whisper or Captions API) + FFmpeg/Remotion assembly
-- [ ] Output: finished MP4 9:16 with subtitles
+### Phase 3 — Production via Pantheria (Week 4)
+- [ ] Pantheria client SDK in `apps/worker/lib/pantheria/`
+- [ ] `produce.ts` orchestrates talking-head + broll + merge
+- [ ] Polling loop functional
+- [ ] First 5 end-to-end videos generated successfully
+- [ ] Story detail page with video preview
 
 ### Phase 4 — Distribution (Week 5)
-- [ ] TikTok Business API integration
-- [ ] YouTube Data API (Shorts upload)
-- [ ] Instagram Graph API (Reels)
-- [ ] Web publishing with NewsArticle schema
+- [ ] YouTube Data API integration
+- [ ] Instagram Graph API integration
+- [ ] TikTok manual workflow + API submission in parallel
+- [ ] Web frontend with NewsArticle schema
+- [ ] First batch published manually
 
 ### Phase 5 — Soft launch (Week 6-7)
-- [ ] Manual review every story for first 2 weeks
-- [ ] Publish 2-3 stories/day to start
+- [ ] Manual review every story
+- [ ] Publish 2-3 stories/day
 - [ ] Track which formats and avatars perform best
-- [ ] Iterate on prompts based on engagement data
 
-### Phase 6 — Auto pilot + scale (Week 8+)
-- [ ] Auto-approve stories that pass quality gates
-- [ ] Increase to 5 stories/day
-- [ ] Apply for Mediavine when web hits 50K/mo
-- [ ] Spin up Spanish secondary channel (re-dub winners)
+### Phase 6 — Studio v1 (Week 9-10)
+- [ ] `/admin/studio` analytics dashboard (read-only)
+- [ ] Aggregated metrics across platforms
+- [ ] Per-video ROI
 
-### Kill / Pivot criteria
+### Phase 7 — Insights agent (Week 11-13)
+- [ ] Daily Claude analysis of metrics
+- [ ] Natural-language insights stored
 
-**At 90 days, evaluate honestly:**
-- If aggregate views <100K/month → reconsider format or vertical
-- If TikTok engagement rate <3% sustained → audit hook/avatar quality
-- If web traffic <5K/month → SEO problem, audit content quality + backlinks
-- If costs >$1000/month with no monetization in sight → cut frequency or pause
+### Phase 8 — Recommendation engine (Week 14-16)
+- [ ] System suggests changes (manual approval)
+
+### Phase 9 — Self-tuning (Month 4+)
+- [ ] Low-risk auto-changes only
+
+### Kill / Pivot criteria (90 days)
+- Aggregate views <100K/month → reconsider format or vertical
+- TikTok engagement rate <3% sustained → audit hook/avatar quality
+- Web traffic <5K/month → SEO problem
+- Costs >$1000/month with no monetization in sight → cut frequency or pause
 
 ---
 
-## 9. Out of scope (for now)
+## 11. Out of scope (for now)
 
-- Live news / breaking news within minutes (we're a daily digest, not a wire service)
-- Long-form YouTube (>60s) — phase 7+, when there's a brand
+- Live news (we're a daily digest)
+- Long-form YouTube (>60s) — phase 7+
 - Podcasts — phase 7+
 - Spanish channel — phase 5
-- Newsletter — month 4+, when we have an audience
-- Merch / products — month 12+
+- Newsletter — month 4+
+- Merch — month 12+
 
 ---
 
-## 10. Open decisions (TBD with Gonzalo)
+## 12. Open decisions
 
-- [ ] Final domain name (theloop.news? theloopdaily.com? joinloop.ai?)
-- [ ] Avatar A and B exact personas (names, looks, voices)
-- [ ] Whether to reveal "this is AI" upfront as brand differentiator, or downplay it
-- [ ] Posting frequency at launch (2/day or 3/day?)
-- [ ] Whether to create the Spanish channel from day 1 with low effort, or wait
+- [ ] Avatar A and B exact personas (looks, voice description) — to be defined in `packages/shared/prompts/avatars/`
+- [ ] Voice clone for Format 3 voiceover — choose voice, clone via Pantheria
+- [ ] AI disclosure level — recommended: subtle "Made with Pantheria" in bio
+- [ ] Twitter/X handle reservation (in addition to TikTok/YT/IG already done)
 
 ---
 
-**End of CLAUDE.md. Last updated: [DATE]. Maintained by: Gonzalo + Claude.**
+**End of CLAUDE.md.**

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" fill="none">
+  <!-- Main Loop Isotype - Infinity / Möbius loop -->
+  <!-- Approximation based on the brand sheet — refine in Figma for production -->
+  <path d="M 50 50
+           C 50 25, 75 10, 100 30
+           C 125 50, 150 50, 165 50
+           C 180 50, 190 35, 190 50
+           C 190 65, 180 75, 165 50
+           C 150 25, 125 50, 100 70
+           C 75 90, 50 75, 50 50 Z"
+        stroke="#F5F5F3"
+        stroke-width="14"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+</svg>
